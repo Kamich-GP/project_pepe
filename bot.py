@@ -12,7 +12,8 @@ bot = telebot.TeleBot('TOKEN')
 def start(message):
     user_id = message.from_user.id
     if database.check_user(user_id):
-        bot.send_message(user_id, 'Добро пожаловать!')
+        bot.send_message(user_id, 'Добро пожаловать!', reply_markup=telebot.types.ReplyKeyboardRemove())
+        bot.send_message(user_id, 'Выберите пункт меню:', reply_markup=buttons.main_menu(database.get_pr_buttons()))
     else:
         bot.send_message(user_id, 'Здравствуйте! Начнем регистрацию!'
                                   'Напишите свое имя',
