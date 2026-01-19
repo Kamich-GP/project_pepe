@@ -8,6 +8,7 @@ import database
 bot = telebot.TeleBot('TOKEN')
 # Временные данные
 users = {}
+group_id = "GROUP_ID"
 
 # Обработчик команды /start
 @bot.message_handler(commands=['start'])
@@ -74,6 +75,58 @@ def choose_pr_count(call):
         bot.delete_message(chat_id=user_id, message_id=call.message.message_id)
         bot.send_message(user_id, 'Возвращаю вас в главное меню!',
                          reply_markup=buttons.main_menu(database.get_pr_buttons()))
+
+# Корзина
+@bot.callback_query_handler(lambda call: call.data in ['cart', 'order', 'clear'])
+def cart_handle(call):
+    user_id = call.message.chat.id
+    if call.data == 'cart':
+        text = 'Ваша корзина:\n\n'
+        total = 0
+        user_cart = database.show_cart(user_id)
+        if user_cart:
+            for i in user_cart:
+                text += (f'Товар: {i[1]}\n'
+                         f'Количество: {i[-1]}\n\n')
+                total += database.get_exact_price(i[1]) * i[-1]
+            text += f'Итого: {total}сум'
+            bot.delete_message(chat_id=user_id, message_id=call.message.message_id)
+            bot.send_message(user_id, text, reply_markup=buttons.cart_buttons())
+    elif call.data == 'clear':
+        database.clear_cart(user_id)
+        bot.delete_message(chat_id=user_id, message_id=call.message.message_id)
+        bot.send_message(user_id, 'Корзина очищена!', reply_markup=buttons.main_menu(database.get_pr_buttons()))
+    elif call.data == 'order':
+        text = (f'Новый заказ!\n'
+                f'Клиент: @{call.message.chat.username}\n\n')
+        total = 0
+        user_cart = database.show_cart(user_id)
+        if user_cart:
+            for i in user_cart:
+                text += (f'Товар: {i[1]}\n'
+                         f'Количество: {i[-1]}\n\n')
+                total += database.get_exact_price(i[1]) * i[-1]
+            text += f'Итого: {total}сум'
+            bot.delete_message(chat_id=user_id, message_id=call.message.message_id)
+            bot.send_message(user_id, 'Для получения заказа, отправьте свою локацию!',
+                             reply_markup=buttons.loc_button())
+            # Переход на этап получения локации
+            bot.register_next_step_handler(call.message, get_loc, text)
+
+# Этап получения локации
+def get_loc(message, text):
+    user_id = message.from_user.id
+    if message.location:
+        database.make_order(user_id)
+        bot.send_message(group_id, text)
+        bot.send_location(group_id, longitude=message.location.longitude, latitude=message.location.latitude)
+        bot.send_message(user_id, 'Ваш заказ успешно оформлен! С вами скоро свяжутся!',
+                         reply_markup=telebot.types.ReplyKeyboardRemove())
+        start(message)
+    else:
+        bot.send_message(user_id, 'Отправьте локацию по кнопке!')
+        # Возвращение на этап получения локации
+        bot.register_next_step_handler(message, get_loc, text)
 
 # Обработчик выбора товара
 @bot.callback_query_handler(lambda call: int(call.data) in [i[0] for i in database.get_all_pr()])

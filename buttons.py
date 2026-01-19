@@ -53,4 +53,26 @@ def back_button():
     back = types.InlineKeyboardButton(text='Назад🔙', callback_data='back')
     # Добавляем кнопки в пространство
     kb.add(back)
-    return
+    return kb
+
+# Кнопки корзины
+def cart_buttons():
+    # Создаем пространство
+    kb = types.InlineKeyboardMarkup(row_width=2)
+    # Создаем сами кнопки
+    clear = types.InlineKeyboardButton(text='Очистить корзину🗑️', callback_data='clear')
+    order = types.InlineKeyboardButton(text='Оформить заказ🧾', callback_data='order')
+    back = types.InlineKeyboardButton(text='Назад🔙', callback_data='back')
+    # Добавляем кнопки в пространство
+    kb.add(clear, order, back)
+    return kb
+
+# Кнопка отправки локации
+def loc_button():
+    # Создаем пространство
+    kb = types.ReplyKeyboardMarkup(resize_keyboard=True)
+    # Создаем сами кнопки
+    but1 = types.KeyboardButton('Отправить локацию📍', request_location=True)
+    # Добавляем кнопки в пространство
+    kb.add(but1)
+    return kb
